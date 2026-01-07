@@ -24,7 +24,7 @@ try:
     timestamp = int(time.time() * 1000)
 
     # Simulate adding food items
-    food_bank = ['apple', 'banana', 'clementine', 'durian']
+    food_bank = ['apple', 'banana', 'orange', 'durian']
     new_food = {}
     for i in range(len(food_bank)-1):
         current_food = food_bank[i]

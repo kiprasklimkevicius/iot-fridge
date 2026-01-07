@@ -18,8 +18,8 @@ public class InventoryItem {
                 return R.drawable.ic_banana;
             case "durian":
                 return R.drawable.ic_durian;
-            case "clementine":
-                return R.drawable.ic_clementine;
+            case "orange":
+                return R.drawable.ic_orange;
             case "default":
                 return R.drawable.ic_unknown;
         }

@@ -125,14 +125,14 @@ public class MainActivity extends AppCompatActivity {
         tempRef = rootRef.child("temperature");
         humRef  = rootRef.child("humidity");
 
-        tvTemp = findViewById(R.id.text_temp);
-        tvHum = findViewById(R.id.text_humi);
+        tvTemp = findViewById(R.id.tvTemp);
+        tvHum = findViewById(R.id.tvHum);
 
-        btnRefresh = findViewById(R.id.btn_refresh);
+        btnRefresh = findViewById(R.id.btnRefresh);
         btnRefresh.setOnClickListener(v -> fetchAll());
 
         adapter = new InventoryAdapter();
-        rv = findViewById(R.id.item_inventory);
+        rv = findViewById(R.id.rv);
         rv.setLayoutManager(new LinearLayoutManager(this));
         rv.setAdapter(adapter);
 
