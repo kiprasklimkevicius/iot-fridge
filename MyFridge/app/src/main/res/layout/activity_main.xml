@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".MainActivity">
+
+    <TextView
+        android:id="@+id/text_temp"
+        android:layout_width="180dp"
+        android:layout_height="30dp"
+        android:text="Temperature:  --°C"
+        android:textAlignment="viewStart"
+        android:textSize="20sp"
+        app:layout_constraintBottom_toTopOf="@+id/text_humi"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="Temperature:  5°C" />
+
+    <TextView
+        android:id="@+id/text_humi"
+        android:layout_width="180dp"
+        android:layout_height="30dp"
+        android:text="Humidity:         --%"
+        android:textAlignment="viewStart"
+        android:textSize="20sp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/text_temp"
+        tools:text="Humidity:         20%" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/item_inventory"
+        android:layout_width="match_parent"
+        android:layout_height="600dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="16dp"
+        android:scrollbars="vertical"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/text_humi"
+        tools:itemCount="3" />
+
+    <Button
+        android:id="@+id/btn_refresh"
+        android:layout_width="160dp"
+        android:layout_height="60dp"
+        android:layout_marginEnd="18dp"
+        android:text="Refresh"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="Refresh" />
+
+    <ImageView
+        android:id="@+id/ivTemp"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        app:layout_constraintStart_toEndOf="@+id/text_temp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:srcCompat="@drawable/ic_temperature" />
+
+    <ImageView
+        android:id="@+id/ivHum"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        app:layout_constraintStart_toEndOf="@+id/text_humi"
+        app:layout_constraintTop_toBottomOf="@+id/ivTemp"
+        app:srcCompat="@drawable/ic_humidity" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

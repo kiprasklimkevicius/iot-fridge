@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "48674462562",
+    "firebase_url": "https://iot-fridge-21bdb-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "iot-fridge-21bdb",
+    "storage_bucket": "iot-fridge-21bdb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:48674462562:android:1b7933f932904da084ea3b",
+        "android_client_info": {
+          "package_name": "com.example.myfridge"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBqhRbZUWouWt7D6gAbO3skLxUbZmE1Smo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
