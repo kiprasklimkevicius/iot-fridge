@@ -3,6 +3,8 @@ package com.example.myfridge;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.widget.Button;
 import android.widget.TextView;
@@ -47,14 +49,7 @@ public class MainActivity extends AppCompatActivity {
                 @Override
                 public void onChildAdded(@NonNull DataSnapshot snapshot, String previousChildName) {
                     tempRef.orderByKey().limitToLast(1).get().addOnSuccessListener(snap -> {
-                        for (DataSnapshot tsNode : snap.getChildren()) {
-                            Double v = tsNode.getValue(Double.class);
-                            if (v != null) {
-                                tvTemp.setText(MessageFormat.format("Temperature:  {0}°C", v));
-                                CheckTemperature(v);
-                                break;
-                            }
-                        }
+                        handleTempSnap(snap);
                     });
                 }
                 @Override
@@ -70,14 +65,7 @@ public class MainActivity extends AppCompatActivity {
                 @Override
                 public void onChildAdded(@NonNull DataSnapshot snapshot, String previousChildName) {
                     humRef.orderByKey().limitToLast(1).get().addOnSuccessListener(snap -> {
-                        for (DataSnapshot tsNode : snap.getChildren()) {
-                            Double v = tsNode.getValue(Double.class);
-                            if (v != null) {
-                                tvHum.setText(MessageFormat.format("Humidity:         {0}%", v));
-                                CheckHumidity(v);
-                                break;
-                            }
-                        }
+                        handleHumSnap(snap);
                     });
                 }
                 @Override
@@ -93,17 +81,7 @@ public class MainActivity extends AppCompatActivity {
                 @Override
                 public void onChildAdded(@NonNull DataSnapshot snapshot, String previousChildName) {
                     foodRef.orderByKey().limitToLast(1).get().addOnSuccessListener(snap -> {
-                        List<InventoryItem> items = new ArrayList<>();
-                        for (DataSnapshot tsNode : snap.getChildren()) {
-                            for (DataSnapshot itemSnap : tsNode.getChildren()) {
-                                String name = itemSnap.child("food").getValue(String.class);
-                                Long qty   = itemSnap.child("quantity").getValue(Long.class);
-                                if (name != null && qty != null) {
-                                    items.add(new InventoryItem(name, qty.intValue()));
-                                }
-                            }
-                        }
-                        adapter.Update(items);
+                        adapter.Update(handleFoodSnap(snap));
                     });
                 }
                 @Override
@@ -114,12 +92,31 @@ public class MainActivity extends AppCompatActivity {
                 @Override public void onChildMoved(@NonNull DataSnapshot snapshot, String previousChildName) {}
                 @Override public void onCancelled(@NonNull DatabaseError error) { Log.w("Firebase", "Food listener cancelled", error.toException()); }
             };
+    private final ChildEventListener latestDoorListener =
+            new ChildEventListener() {
+                @Override
+                public void onChildAdded(@NonNull DataSnapshot snapshot, String previousChildName) {
+                    doorRef.orderByKey().limitToLast(1).get().addOnSuccessListener(snap -> {
+                        handleDoorSnap(snap);
+                    });
+                }
+                @Override
+                public void onChildChanged(@NonNull DataSnapshot snapshot, String previousChildName) {
+                    onChildAdded(snapshot, previousChildName);
+                }
+                @Override public void onChildRemoved(@NonNull DataSnapshot snapshot) {}
+                @Override public void onChildMoved(@NonNull DataSnapshot snapshot, String previousChildName) {}
+                @Override public void onCancelled(@NonNull DatabaseError error) { Log.w("Firebase", "Door listener cancelled", error.toException()); }
+            };
 
     private AlertDialog currentDialogue;
     private boolean boolShowTempAlert = true;
-    private final double temperatureUpLimit = 22;
+    private final double temperatureUpLimit = 21.5;
     private boolean boolShowHumAlert = true;
     private final double humidityUpLimit = 50;
+    private long doorLastOpenTime = System.currentTimeMillis();
+    private final long doorOpenUpLimit = 10000;
+    private String doorLastState = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -173,65 +170,24 @@ public class MainActivity extends AppCompatActivity {
         Tasks.whenAllSuccess(tFood, tTemp, tHum, tDoor).addOnSuccessListener(results -> {
             // When all success, update one by one
             // food list
-            List<InventoryItem> items = new ArrayList<>();
             DataSnapshot foodSnap = tFood.getResult();
-            if (foodSnap != null && foodSnap.hasChildren()) {
-                for (DataSnapshot tsNode : foodSnap.getChildren()) {
-                    for (DataSnapshot itemSnap : tsNode.getChildren()) {
-                        String name = itemSnap.child("food").getValue(String.class);
-                        Long qty   = itemSnap.child("quantity").getValue(Long.class);
-                        if (name != null && qty != null) {
-                            items.add(new InventoryItem(name, qty.intValue()));
-                        }
-                    }
-                }
-            }
-            adapter.Update(items);
+            adapter.Update(handleFoodSnap(foodSnap));
 
             // temp
             DataSnapshot tempSnap = tTemp.getResult();
-            if (tempSnap != null && tempSnap.hasChildren()) {
-                for (DataSnapshot tsNode : tempSnap.getChildren()) {
-                    Double tempVal = tsNode.getValue(Double.class);
-                    if (tempVal != null) {
-                        tvTemp.setText(MessageFormat.format("Temperature:  {0}°C", tempVal));
-                        CheckTemperature(tempVal);
-                        break;
-                    }
-                }
-            } else {
+            if (!handleTempSnap(tempSnap)) {
                 tvTemp.setText("Temperature:  --°C");
             }
 
             // Hum
             DataSnapshot humSnap = tHum.getResult();
-            if (humSnap != null && humSnap.hasChildren()) {
-                for (DataSnapshot tsNode : humSnap.getChildren()) {
-                    Double humVal = tsNode.getValue(Double.class);
-                    if (humVal != null) {
-                        tvHum.setText(MessageFormat.format("Humidity:         {0}%", humVal));
-                        CheckHumidity(humVal);
-                        break;
-                    }
-                }
-            } else {
+            if (!handleHumSnap(humSnap)) {
                 tvHum.setText("Humidity:         --%");
             }
 
             // Door
             DataSnapshot doorSnap = tDoor.getResult();
-            if (doorSnap != null && doorSnap.hasChildren()) {
-                for (DataSnapshot tsNode : doorSnap.getChildren()) {
-                    String state = tsNode.child("state").getValue(String.class);
-                    String latest = tsNode.child("latest").getValue(String.class);
-                    if (state != null && latest != null) {
-                        tvDoor.setText(MessageFormat.format("Door State:   {0}\nLatest Open: {1}", state, getHourMinute(latest)));
-                        break;
-                    }
-                }
-            } else {
-                tvDoor.setText("Door: ----(--:--)");
-            }
+            handleDoorSnap(doorSnap);
 
             btnRefresh.setActivated(false);
             btnRefresh.setEnabled(true);
@@ -242,11 +198,84 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private List<InventoryItem> handleFoodSnap(DataSnapshot foodSnap) {
+        List<InventoryItem> items = new ArrayList<>();
+        if (foodSnap != null && foodSnap.hasChildren()) {
+            for (DataSnapshot tsNode : foodSnap.getChildren()) {
+                for (DataSnapshot itemSnap : tsNode.getChildren()) {
+                    String name = itemSnap.child("food").getValue(String.class);
+                    Long qty   = itemSnap.child("quantity").getValue(Long.class);
+                    if (name != null && qty != null) {
+                        items.add(new InventoryItem(name, qty.intValue()));
+                    }
+                }
+            }
+        }
+        return items;
+    }
+
+    private boolean handleTempSnap(DataSnapshot tempSnap) {
+        if (tempSnap != null && tempSnap.hasChildren()) {
+            for (DataSnapshot tsNode : tempSnap.getChildren()) {
+                Double tempVal = tsNode.getValue(Double.class);
+                if (tempVal != null) {
+                    tvTemp.setText(MessageFormat.format("Temperature:  {0}°C", tempVal));
+                    CheckTemperature(tempVal);
+                    break;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private boolean handleHumSnap(DataSnapshot humSnap) {
+        if (humSnap != null && humSnap.hasChildren()) {
+            for (DataSnapshot tsNode : humSnap.getChildren()) {
+                Double humVal = tsNode.getValue(Double.class);
+                if (humVal != null) {
+                    tvHum.setText(MessageFormat.format("Humidity:         {0}%", humVal));
+                    CheckHumidity(humVal);
+                    break;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private void handleDoorSnap(DataSnapshot doorSnap) {
+        if (doorSnap != null && doorSnap.hasChildren()) {
+            for (DataSnapshot tsNode : doorSnap.getChildren()) {
+                String state = tsNode.child("state").getValue(String.class);
+                String latest = tsNode.child("latest").getValue(String.class);
+                if (state != null && latest != null) {
+                    tvDoor.setText(MessageFormat.format("Door State:   {0}\nLatest Open: {1}", state, getHourMinute(latest)));
+                    doorLastState = state;
+                    if(state.equals("Open")) {
+                        doorLastOpenTime = Long.parseLong(latest);
+                        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                long timestamp = System.currentTimeMillis();
+                                if(timestamp - doorLastOpenTime > doorOpenUpLimit && doorLastState.equals("Open")) {
+                                    ShowAlert("Alert", "Door opened for a long time!");
+                                }
+                            }
+                        }, doorOpenUpLimit);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
     private void startListen()
     {
         tempRef.addChildEventListener(latestTempListener);
         humRef.addChildEventListener(latestHumListener);
         foodRef.addChildEventListener(latestFoodListener);
+        doorRef.addChildEventListener(latestDoorListener);
     }
 
     @Override
@@ -255,6 +284,12 @@ public class MainActivity extends AppCompatActivity {
         if (latestTempListener != null) tempRef.removeEventListener(latestTempListener);
         if (latestHumListener  != null) humRef.removeEventListener(latestHumListener);
         if (latestFoodListener != null) foodRef.removeEventListener(latestFoodListener);
+        if (latestDoorListener != null) doorRef.removeEventListener(latestDoorListener);
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        startListen();
     }
 
     private static String getHourMinute(String timestamp) {
@@ -279,7 +314,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void CheckHumidity(double value) {
-        if(boolShowHumAlert && value >= humidityUpLimit){
+        if(boolShowHumAlert && value >= humidityUpLimit) {
             ShowAlert("Alert", "Humidity is higher than safe value!");
             boolShowHumAlert = false;
         }
