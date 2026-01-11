@@ -20,6 +20,7 @@ try:
     ref_food = ref.child('food')
     ref_humidity = ref.child('humidity')
     ref_temperature = ref.child('temperature')
+    ref_door = ref.child('door')
     
     timestamp = int(time.time() * 1000)
 
@@ -41,6 +42,10 @@ try:
     rand_temperature = random.randint(5, 10)
     ref_humidity.child(str(timestamp)).set(rand_humidity)
     ref_temperature.child(str(timestamp)).set(rand_temperature)
+    door_entry = {}
+    door_entry['state'] = "open"
+    door_entry['latest'] = str(timestamp)
+    ref_door.child(str(timestamp)).set(door_entry)
 
     print("Simulated data added successfully.")
 

@@ -23,11 +23,14 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 
 import java.text.MessageFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
-    private TextView tvTemp, tvHum;
+    private TextView tvTemp, tvHum, tvDoor;
     private Button btnRefresh;
     private RecyclerView rv;
     private InventoryAdapter adapter;
@@ -36,6 +39,7 @@ public class MainActivity extends AppCompatActivity {
     private DatabaseReference foodRef;
     private DatabaseReference humRef;
     private DatabaseReference tempRef;
+    private DatabaseReference doorRef;
     private final ChildEventListener latestTempListener =
             new ChildEventListener() {
                 @Override
@@ -124,9 +128,11 @@ public class MainActivity extends AppCompatActivity {
         foodRef = rootRef.child("food");
         tempRef = rootRef.child("temperature");
         humRef  = rootRef.child("humidity");
+        doorRef = rootRef.child("door");
 
         tvTemp = findViewById(R.id.tvTemp);
         tvHum = findViewById(R.id.tvHum);
+        tvDoor = findViewById(R.id.tvDoor);
 
         btnRefresh = findViewById(R.id.btnRefresh);
         btnRefresh.setOnClickListener(v -> fetchAll());
@@ -147,12 +153,14 @@ public class MainActivity extends AppCompatActivity {
         var qFoodLatest = foodRef.orderByKey().limitToLast(1);
         var qTempLatest = tempRef.orderByKey().limitToLast(1);
         var qHumLatest  = humRef.orderByKey().limitToLast(1);
+        var qDoorLatest = doorRef.orderByKey().limitToLast(1);
 
         Task<DataSnapshot> tFood = qFoodLatest.get();
         Task<DataSnapshot> tTemp = qTempLatest.get();
         Task<DataSnapshot> tHum  = qHumLatest.get();
+        Task<DataSnapshot> tDoor = qDoorLatest.get();
 
-        Tasks.whenAllSuccess(tFood, tTemp, tHum).addOnSuccessListener(results -> {
+        Tasks.whenAllSuccess(tFood, tTemp, tHum, tDoor).addOnSuccessListener(results -> {
             // When all success, update one by one
             // food list
             List<InventoryItem> items = new ArrayList<>();
@@ -198,6 +206,21 @@ public class MainActivity extends AppCompatActivity {
                 tvHum.setText("Humidity:         --%");
             }
 
+            // Door
+            DataSnapshot doorSnap = tDoor.getResult();
+            if (doorSnap != null && doorSnap.hasChildren()) {
+                for (DataSnapshot tsNode : doorSnap.getChildren()) {
+                    String state = tsNode.child("state").getValue(String.class);
+                    String latest = tsNode.child("latest").getValue(String.class);
+                    if (state != null && latest != null) {
+                        tvDoor.setText(MessageFormat.format("Door State:   {0}\nLatest Open: {1}", state, getHourMinute(latest)));
+                        break;
+                    }
+                }
+            } else {
+                tvDoor.setText("Door: ----(--:--)");
+            }
+
             btnRefresh.setActivated(false);
             btnRefresh.setEnabled(true);
         }).addOnFailureListener(e -> {
@@ -220,5 +243,16 @@ public class MainActivity extends AppCompatActivity {
         if (latestTempListener != null) tempRef.removeEventListener(latestTempListener);
         if (latestHumListener  != null) humRef.removeEventListener(latestHumListener);
         if (latestFoodListener != null) foodRef.removeEventListener(latestFoodListener);
+    }
+
+    private static String getHourMinute(String timestamp) {
+        try {
+            long timeMillis = Long.parseLong(timestamp);
+            Date date = new Date(timeMillis);
+            SimpleDateFormat sdf = new SimpleDateFormat("HH:mm", Locale.getDefault());
+            return sdf.format(date);
+        } catch (NumberFormatException e) {
+            return "";
+        }
     }
 }
