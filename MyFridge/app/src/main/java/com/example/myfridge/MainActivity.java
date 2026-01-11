@@ -1,5 +1,7 @@
 package com.example.myfridge;
 
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.Button;
@@ -49,6 +51,7 @@ public class MainActivity extends AppCompatActivity {
                             Double v = tsNode.getValue(Double.class);
                             if (v != null) {
                                 tvTemp.setText(MessageFormat.format("Temperature:  {0}°C", v));
+                                CheckTemperature(v);
                                 break;
                             }
                         }
@@ -71,6 +74,7 @@ public class MainActivity extends AppCompatActivity {
                             Double v = tsNode.getValue(Double.class);
                             if (v != null) {
                                 tvHum.setText(MessageFormat.format("Humidity:         {0}%", v));
+                                CheckHumidity(v);
                                 break;
                             }
                         }
@@ -110,6 +114,12 @@ public class MainActivity extends AppCompatActivity {
                 @Override public void onChildMoved(@NonNull DataSnapshot snapshot, String previousChildName) {}
                 @Override public void onCancelled(@NonNull DatabaseError error) { Log.w("Firebase", "Food listener cancelled", error.toException()); }
             };
+
+    private AlertDialog currentDialogue;
+    private boolean boolShowTempAlert = true;
+    private final double temperatureUpLimit = 22;
+    private boolean boolShowHumAlert = true;
+    private final double humidityUpLimit = 50;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -185,6 +195,7 @@ public class MainActivity extends AppCompatActivity {
                     Double tempVal = tsNode.getValue(Double.class);
                     if (tempVal != null) {
                         tvTemp.setText(MessageFormat.format("Temperature:  {0}°C", tempVal));
+                        CheckTemperature(tempVal);
                         break;
                     }
                 }
@@ -199,6 +210,7 @@ public class MainActivity extends AppCompatActivity {
                     Double humVal = tsNode.getValue(Double.class);
                     if (humVal != null) {
                         tvHum.setText(MessageFormat.format("Humidity:         {0}%", humVal));
+                        CheckHumidity(humVal);
                         break;
                     }
                 }
@@ -254,5 +266,40 @@ public class MainActivity extends AppCompatActivity {
         } catch (NumberFormatException e) {
             return "";
         }
+    }
+
+    private void CheckTemperature(double value) {
+        if(boolShowTempAlert && value >= temperatureUpLimit){
+            ShowAlert("Alert", "Temperature is higher than safe value!");
+            boolShowTempAlert = false;
+        }
+        if(!boolShowTempAlert && value < temperatureUpLimit){
+            boolShowTempAlert = true;
+        }
+    }
+
+    private void CheckHumidity(double value) {
+        if(boolShowHumAlert && value >= humidityUpLimit){
+            ShowAlert("Alert", "Humidity is higher than safe value!");
+            boolShowHumAlert = false;
+        }
+        if(!boolShowHumAlert && value < humidityUpLimit){
+            boolShowHumAlert = true;
+        }
+    }
+
+    private void ShowAlert(String title, String message) {
+        if ( currentDialogue!=null && currentDialogue.isShowing()) return;
+        currentDialogue = new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setOnDismissListener(d -> currentDialogue = null)
+                .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        dialog.dismiss();
+                    }
+                })
+                .show();
     }
 }
